@@ -1,0 +1,14 @@
+services:
+  ipfs:
+    image: ipfs/kubo:latest
+    container_name: ss-ipfs
+    ports:
+      - "5001:5001"   # IPFS API
+      - "8080:8080"   # IPFS Gateway
+      - "4001:4001"   # Swarm
+    volumes:
+      - ipfs-data:/data/ipfs
+    command: ["daemon", "--migrate=true"]
+
+volumes:
+  ipfs-data:
