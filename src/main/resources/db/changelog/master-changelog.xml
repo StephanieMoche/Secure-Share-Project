@@ -3,6 +3,6 @@
                    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
                    https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.4.xsd">
 
-    <include file="/db/changelog/changelog-1.0-create-user-file-tables.xml"/>
+    <include file="/db/changelog/changelog-1.0-create-users-table.xml"/>
 
 </databaseChangeLog>

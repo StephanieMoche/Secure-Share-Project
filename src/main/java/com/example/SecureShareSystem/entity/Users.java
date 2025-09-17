@@ -1,0 +1,38 @@
+package com.example.SecureShareSystem.entity;
+
+import jakarta.persistence.*;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.experimental.Accessors;
+import org.hibernate.annotations.CreationTimestamp;
+
+import java.time.Instant;
+import java.util.UUID;
+
+@Data
+@Entity
+@Table(name = "users")
+@Accessors(chain = true)
+@EqualsAndHashCode(callSuper = false)
+public class Users {
+
+    @Id
+    @GeneratedValue
+    private UUID id;
+
+    @Column(nullable = false, unique = true)
+    private String email;
+
+    @Column(name = "password_hash", nullable = false)
+    private String passwordHash;
+
+    @Column(nullable = false)
+    private String role; // "LECTURER" or "ADMIN"
+
+    @Column(name = "totp_secret")
+    private String totpSecret; // secret for generating TOTP code
+
+    @CreationTimestamp
+    @Column(name = "created_at")
+    private Instant createdAt;
+}

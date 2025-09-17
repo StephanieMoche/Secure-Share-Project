@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+       http://www.liquibase.org/xml/ns/dbchangelog
+       http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="create-user-table" author="stephanie">
+        <createTable tableName="users">
+
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" />
+            </column>
+
+            <column name="email" type="VARCHAR(255)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+
+            <column name="password_hash" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="role" type="VARCHAR(32)">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="totp_secret" type="VARCHAR(64)" />
+
+            <column name="created_at" type="timestamp">
+                <constraints nullable="false"/>
+        </column>
+        </createTable>
+    </changeSet>
+</databaseChangeLog>

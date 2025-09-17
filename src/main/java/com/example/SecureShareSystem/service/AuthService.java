@@ -1,0 +1,4 @@
+package com.example.SecureShareSystem.service;
+
+public interface AuthService {
+}
