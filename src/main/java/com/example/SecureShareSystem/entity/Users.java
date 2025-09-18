@@ -23,11 +23,11 @@ public class Users {
     @Column(nullable = false, unique = true)
     private String email;
 
-    @Column(name = "password_hash", nullable = false)
-    private String passwordHash;
-
     @Column(nullable = false)
     private String role; // "LECTURER" or "ADMIN"
+
+    @Column(name = "password_hash", nullable = false)
+    private String passwordHash;
 
     @Column(name = "totp_secret")
     private String totpSecret; // secret for generating TOTP code
