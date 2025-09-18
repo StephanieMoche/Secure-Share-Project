@@ -11,7 +11,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Accessors(chain = true)
-public class UserDto {
+public class UsersDto {
     private UUID id;
     private String email;
     private String role;  //Needs to be specific (allowed values); either Admin or Lecturer

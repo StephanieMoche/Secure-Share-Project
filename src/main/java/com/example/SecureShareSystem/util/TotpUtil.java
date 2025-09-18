@@ -1,4 +1,4 @@
-package com.example.SecureShareSystem.security;
+package com.example.SecureShareSystem.util;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -72,5 +72,4 @@ public class TotpUtil {
                 throw new IllegalStateException("Error generating TOTP", e);
             }
         }
-
 }

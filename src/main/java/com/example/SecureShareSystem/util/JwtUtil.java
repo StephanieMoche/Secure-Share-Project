@@ -1,4 +1,4 @@
-package com.example.SecureShareSystem.security;
+package com.example.SecureShareSystem.util;
 import org.springframework.beans.factory.annotation.Value;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
