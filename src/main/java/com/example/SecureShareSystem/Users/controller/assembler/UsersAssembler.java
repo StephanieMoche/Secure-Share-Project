@@ -1,7 +1,7 @@
-package com.example.SecureShareSystem.controller.assembler;
+package com.example.SecureShareSystem.Users.controller.assembler;
 
-import com.example.SecureShareSystem.controller.dto.UsersDto;
-import com.example.SecureShareSystem.entity.Users;
+import com.example.SecureShareSystem.Users.controller.dto.UsersDto;
+import com.example.SecureShareSystem.Users.entity.Users;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Component;
 

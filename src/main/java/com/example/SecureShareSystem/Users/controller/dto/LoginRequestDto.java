@@ -1,18 +1,15 @@
-package com.example.SecureShareSystem.controller.dto;
+package com.example.SecureShareSystem.Users.controller.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 
-import java.util.UUID;
-
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Accessors(chain = true)
-public class UsersDto {
-    private UUID id;
+public class LoginRequestDto {
     private String email;
-    private String role;  //Needs to be specific (allowed values); either Admin or Lecturer
+    private String password;
 }

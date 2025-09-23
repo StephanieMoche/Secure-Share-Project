@@ -1,4 +1,4 @@
-package com.example.SecureShareSystem.service;
+package com.example.SecureShareSystem.Users.service;
 
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

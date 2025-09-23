@@ -1,8 +1,8 @@
-package com.example.SecureShareSystem.service;
+package com.example.SecureShareSystem.Users.service;
 
-import com.example.SecureShareSystem.controller.dto.AuthResponseDto;
-import com.example.SecureShareSystem.controller.dto.LoginRequestDto;
-import com.example.SecureShareSystem.controller.dto.TotpVerifyRequestDto;
+import com.example.SecureShareSystem.Users.controller.dto.AuthResponseDto;
+import com.example.SecureShareSystem.Users.controller.dto.LoginRequestDto;
+import com.example.SecureShareSystem.Users.controller.dto.TotpVerifyRequestDto;
 
 public interface AuthService {
     /**
@@ -15,5 +15,6 @@ public interface AuthService {
      * Verify TOTP and return JWT on success.
      */
     AuthResponseDto verifyTotpAndIssueJwt(TotpVerifyRequestDto request);
+
 
 }

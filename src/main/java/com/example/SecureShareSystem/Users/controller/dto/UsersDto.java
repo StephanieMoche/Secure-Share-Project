@@ -1,15 +1,18 @@
-package com.example.SecureShareSystem.controller.dto;
+package com.example.SecureShareSystem.Users.controller.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 
+import java.util.UUID;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Accessors(chain = true)
-public class TotpVerifyRequestDto {
+public class UsersDto {
+    private UUID id;
     private String email;
-    private String code; // 6-digit code from email
+    private String role;  //Needs to be specific (allowed values); either Admin or Lecturer
 }

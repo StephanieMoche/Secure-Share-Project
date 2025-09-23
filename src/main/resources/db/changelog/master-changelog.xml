@@ -4,5 +4,6 @@
                    https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.4.xsd">
 
     <include file="/db/changelog/changelog-1.0-create-users-table.xml"/>
+    <include file="/db/changelog/db.changelog-1.0-create-files-entity.xml"/>
 
 </databaseChangeLog>

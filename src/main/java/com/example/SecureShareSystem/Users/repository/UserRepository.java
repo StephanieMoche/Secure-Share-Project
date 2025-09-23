@@ -1,6 +1,6 @@
-package com.example.SecureShareSystem.repository;
+package com.example.SecureShareSystem.Users.repository;
 
-import com.example.SecureShareSystem.entity.Users;
+import com.example.SecureShareSystem.Users.entity.Users;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;

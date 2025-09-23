@@ -1,11 +1,11 @@
-package com.example.SecureShareSystem.service;
+package com.example.SecureShareSystem.Users.service;
 
 
-import com.example.SecureShareSystem.controller.dto.AuthResponseDto;
-import com.example.SecureShareSystem.controller.dto.LoginRequestDto;
-import com.example.SecureShareSystem.controller.dto.TotpVerifyRequestDto;
-import com.example.SecureShareSystem.entity.Users;
-import com.example.SecureShareSystem.repository.UserRepository;
+import com.example.SecureShareSystem.Users.controller.dto.AuthResponseDto;
+import com.example.SecureShareSystem.Users.controller.dto.LoginRequestDto;
+import com.example.SecureShareSystem.Users.controller.dto.TotpVerifyRequestDto;
+import com.example.SecureShareSystem.Users.entity.Users;
+import com.example.SecureShareSystem.Users.repository.UserRepository;
 import com.example.SecureShareSystem.util.JwtUtil;
 import com.example.SecureShareSystem.util.TotpUtil;
 import jakarta.transaction.Transactional;

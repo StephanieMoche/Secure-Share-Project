@@ -1,4 +1,4 @@
-package com.example.SecureShareSystem.controller.dto;
+package com.example.SecureShareSystem.Users.controller.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -9,7 +9,7 @@ import lombok.experimental.Accessors;
 @NoArgsConstructor
 @AllArgsConstructor
 @Accessors(chain = true)
-public class LoginRequestDto {
-    private String email;
-    private String password;
+public class AuthResponseDto {
+    private String jwt;
+    private String role;
 }

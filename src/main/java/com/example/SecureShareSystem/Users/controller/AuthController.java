@@ -1,9 +1,9 @@
-package com.example.SecureShareSystem.controller;
+package com.example.SecureShareSystem.Users.controller;
 
-import com.example.SecureShareSystem.controller.dto.AuthResponseDto;
-import com.example.SecureShareSystem.controller.dto.LoginRequestDto;
-import com.example.SecureShareSystem.controller.dto.TotpVerifyRequestDto;
-import com.example.SecureShareSystem.service.AuthService;
+import com.example.SecureShareSystem.Users.controller.dto.AuthResponseDto;
+import com.example.SecureShareSystem.Users.controller.dto.LoginRequestDto;
+import com.example.SecureShareSystem.Users.controller.dto.TotpVerifyRequestDto;
+import com.example.SecureShareSystem.Users.service.AuthService;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -40,6 +40,22 @@ public class AuthController {
         log.info("JWT issued for {}", req.getEmail());
         return ResponseEntity.ok(resp);
     }
+
+//    @PostMapping("/auth/generate-otp")
+//    public ResponseEntity<String> generateOtp(@RequestParam String email) {
+//        try {
+//            boolean sent = authService.sendOtp(email);
+//            if (sent) {
+//                return ResponseEntity.ok("OTP sent successfully");
+//            } else {
+//                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Email not registered or OTP sending failed");
+//            }
+//        } catch (Exception e) {
+//            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Error while sending OTP");
+//        }
+//    }
+
+
 
     // Small record for consistent API responses
     public record ApiResponse(boolean success, String message) {}

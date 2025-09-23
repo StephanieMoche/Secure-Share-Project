@@ -1,4 +1,4 @@
-package com.example.SecureShareSystem.entity;
+package com.example.SecureShareSystem.Files.entity;
 
 import jakarta.persistence.*;
 import lombok.Data;
@@ -6,7 +6,6 @@ import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
 import org.hibernate.annotations.CreationTimestamp;
 
-import java.math.BigInteger;
 import java.time.Instant;
 import java.util.UUID;
 @Data
@@ -20,27 +19,32 @@ public class Files {
     @GeneratedValue
     private UUID id;
 
-    private BigInteger cid; //confirm this
+    @Column(name = "owner_email", nullable = false)
+    private String ownerEmail;
 
-    private BigInteger ownerId; //confirm this
+    @Column(nullable = false)
+    private String cid; // IPFS CID (placeholder now)
 
     @Column(nullable = false)
     private String filename;
 
-    @Column(nullable = false)
-    private String size; // confirm the type
+    @Column(name = "size_bytes")
+    private long sizeBytes;
 
-    @Column(nullable = false)
-    private String expiry; // confirm the type
+    @Column(name = "expiry_date")
+    private Instant expiryDate;
 
     @Column(name = "max_downloads")
-    private String maxDownloads; // confirm this
+    private Integer maxDownloads;
 
     @Column(name = "download_count")
     private Integer downloadCount;
 
-    @Column
-    private String status;
+    @Enumerated(EnumType.STRING)  // store as text in DB
+    private FileStatus status;
+
+    @Column(name = "encryption_metadata", columnDefinition = "TEXT")
+    private String encryptionMetadata; // JSON string: { iv, alg }
 
     @CreationTimestamp
     @Column(name = "created_at")

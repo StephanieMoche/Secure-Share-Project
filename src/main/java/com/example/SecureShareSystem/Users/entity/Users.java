@@ -1,4 +1,4 @@
-package com.example.SecureShareSystem.entity;
+package com.example.SecureShareSystem.Users.entity;
 
 import jakarta.persistence.*;
 import lombok.Data;
