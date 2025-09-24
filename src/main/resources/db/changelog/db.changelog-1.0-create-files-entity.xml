@@ -5,6 +5,12 @@
         http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
 
     <changeSet id="create-files-entity" author="stephanie">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="files"/>
+            </not>
+        </preConditions>
+
         <createTable tableName="files">
             <column name="id" type="UUID">
                 <constraints primaryKey="true" nullable="false"/>

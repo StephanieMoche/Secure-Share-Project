@@ -24,11 +24,11 @@ import java.util.List;
 @Configuration
 public class SecurityConfig {
 
-        private final JwtUtil jwtUtil;
+    private final JwtUtil jwtUtil;
 
-        public SecurityConfig(JwtUtil jwtUtil) {
-            this.jwtUtil = jwtUtil;
-        }
+    public SecurityConfig(JwtUtil jwtUtil) {
+        this.jwtUtil = jwtUtil;
+    }
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -43,30 +43,34 @@ public class SecurityConfig {
         return http.build();
     }
 
-        @Bean
-        public PasswordEncoder passwordEncoder() {
-            return new BCryptPasswordEncoder();
-        }
+    @Bean
+    public BCryptPasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
     }
 
-    class JwtFilter extends org.springframework.web.filter.OncePerRequestFilter {
-        private final JwtUtil jwtUtil;
+}
 
-        JwtFilter(JwtUtil jwtUtil) { this.jwtUtil = jwtUtil; }
+class JwtFilter extends org.springframework.web.filter.OncePerRequestFilter {
+    private final JwtUtil jwtUtil;
 
-        @Override
-        protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
-                throws ServletException, IOException {
-            String authHeader = req.getHeader("Authorization");
-            if (authHeader != null && authHeader.startsWith("Bearer ")) {
-                try {
-                    String token = authHeader.substring(7);
-                    Claims claims = jwtUtil.validateToken(token).getBody();
-                    UsernamePasswordAuthenticationToken authentication =
-                            new UsernamePasswordAuthenticationToken(claims.getSubject(), null, List.of());
-                    SecurityContextHolder.getContext().setAuthentication(authentication);
-                } catch (Exception ignored) {}
+    JwtFilter(JwtUtil jwtUtil) {
+        this.jwtUtil = jwtUtil;
+    }
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
+            throws ServletException, IOException {
+        String authHeader = req.getHeader("Authorization");
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            try {
+                String token = authHeader.substring(7);
+                Claims claims = jwtUtil.validateToken(token).getBody();
+                UsernamePasswordAuthenticationToken authentication =
+                        new UsernamePasswordAuthenticationToken(claims.getSubject(), null, List.of());
+                SecurityContextHolder.getContext().setAuthentication(authentication);
+            } catch (Exception ignored) {
             }
-            chain.doFilter(req, res);
         }
+        chain.doFilter(req, res);
+    }
 }
