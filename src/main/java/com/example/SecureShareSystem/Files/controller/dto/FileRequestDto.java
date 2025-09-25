@@ -1,6 +1,7 @@
 package com.example.SecureShareSystem.Files.controller.dto;
 
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -16,14 +17,23 @@ import java.time.Instant;
 @Accessors(chain = true)
 public class FileRequestDto {
 
-    @NotNull
+    @NotNull(message = "File must not be null")
     private MultipartFile file;
 
-    @NotNull
+    @NotNull(message = "Expiry must be provided")
     private Instant expiryDate;
 
-    @Min(1)
+    @Min(value = 60, message = "Minimum expiry duration is 60 seconds (1 minute)")
+    private Long durationSeconds;
+
+    /**
+     * Max allowed downloads (optional).
+     * If not set, file expires only by time.
+     */
+
+    @Min(value = 1, message = "Max downloads must be at least 1")
     private Integer maxDownloads;
 
+    @NotBlank(message = "AES metadata must not be blank")
     private String aesMeta; // from frontend encryption step; AES metadata
 }

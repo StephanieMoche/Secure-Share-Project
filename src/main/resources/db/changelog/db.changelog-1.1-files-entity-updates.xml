@@ -1,0 +1,34 @@
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+        http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <changeSet id="rename-encryption-metadata-to-aes-meta" author="stephanie">
+        <preConditions onFail="MARK_RAN">
+            <columnExists tableName="files" columnName="encryption_metadata"/>
+        </preConditions>
+        <renameColumn tableName="files"
+                      oldColumnName="encryption_metadata"
+                      newColumnName="aes_meta"
+                      columnDataType="TEXT"/>
+    </changeSet>
+
+    <changeSet id="set-default-download-count" author="stephanie">
+        <modifyDataType tableName="files" columnName="download_count" newDataType="INT"/>
+        <addDefaultValue tableName="files" columnName="download_count" defaultValueNumeric="0"/>
+    </changeSet>
+
+    <changeSet id="set-default-status" author="stephanie">
+        <addDefaultValue tableName="files" columnName="status" defaultValue="ACTIVE"/>
+    </changeSet>
+
+    <changeSet id="rename-table-files" author="stephanie" runOnChange="true" runAlways="true">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="Files"/>
+        </preConditions>
+        <renameTable oldTableName="Files" newTableName="files"/>
+    </changeSet>
+
+</databaseChangeLog>

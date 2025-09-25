@@ -10,7 +10,7 @@ import java.time.Instant;
 import java.util.UUID;
 @Data
 @Entity
-@Table(name = "Files")
+@Table(name = "files")
 @Accessors(chain = true)
 @EqualsAndHashCode(callSuper = false)
 public class Files {
@@ -23,7 +23,7 @@ public class Files {
     private String ownerEmail;
 
     @Column(nullable = false)
-    private String cid; // IPFS CID (placeholder now)
+    private String cid; // IPFS CID
 
     @Column(nullable = false)
     private String filename;
@@ -38,16 +38,16 @@ public class Files {
     private Integer maxDownloads;
 
     @Column(name = "download_count")
-    private Integer downloadCount;
+    private Integer downloadCount = 0;
 
     @Enumerated(EnumType.STRING)  // store as text in DB
-    private FileStatus status;
+    private FileStatus status = FileStatus.ACTIVE;
 
     @Column(name = "aes_meta", columnDefinition = "TEXT")
     private String aesMeta; // JSON string: { iv, alg }
 
     @CreationTimestamp
-    @Column(name = "created_at")
+    @Column(name = "created_at", updatable = false)
     private Instant createdAt;
 }
 

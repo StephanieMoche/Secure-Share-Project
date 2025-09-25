@@ -38,9 +38,20 @@
 
             <column name="status" type="VARCHAR(50)"/>
 
-            <column name="aes_meta" type="TEXT"/>
+            <column name="encryption_metadata" type="TEXT"/>
 
             <column name="created_at" type="TIMESTAMP" defaultValueComputed="CURRENT_TIMESTAMP"/>
         </createTable>
+    </changeSet>
+
+    <changeSet id="rename-encryption-metadata-to-aes-meta" author="stephanie" runOnChange="true" failOnError="false">
+        <preConditions onFail="MARK_RAN">
+            <columnExists tableName="files" columnName="encryption_metadata"/>
+        </preConditions>
+        <renameColumn
+                tableName="files"
+                oldColumnName="encryption_metadata"
+                newColumnName="aes_meta"
+                columnDataType="TEXT"/>
     </changeSet>
 </databaseChangeLog>

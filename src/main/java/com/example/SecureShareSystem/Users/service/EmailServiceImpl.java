@@ -19,7 +19,7 @@ public class EmailServiceImpl implements EmailService {
         sendEmail(
                 toEmail,
                 "Your SecureShare one-time code",
-                "Your one-time passcode is: " + totpCode + "\n It will expire in 90 seconds."
+                "Your one-time passcode is: " + totpCode + "\n It will expire in 30 seconds."
         );
     }
 
