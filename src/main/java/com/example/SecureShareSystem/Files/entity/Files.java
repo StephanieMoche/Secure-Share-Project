@@ -43,8 +43,8 @@ public class Files {
     @Enumerated(EnumType.STRING)  // store as text in DB
     private FileStatus status;
 
-    @Column(name = "encryption_metadata", columnDefinition = "TEXT")
-    private String encryptionMetadata; // JSON string: { iv, alg }
+    @Column(name = "aes_meta", columnDefinition = "TEXT")
+    private String aesMeta; // JSON string: { iv, alg }
 
     @CreationTimestamp
     @Column(name = "created_at")

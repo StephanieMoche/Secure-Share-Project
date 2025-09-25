@@ -1,6 +1,5 @@
 package com.example.SecureShareSystem.Files.service;
 
-
 import com.example.SecureShareSystem.Files.controller.dto.FileMetaResponse;
 import com.example.SecureShareSystem.Files.entity.FileStatus;
 import com.example.SecureShareSystem.Files.entity.Files;
@@ -30,7 +29,7 @@ public class FilesServiceImpl implements FilesService {
     @Override
     public UUID uploadFile(String ownerEmail,
                            MultipartFile file,
-                           String encryptionMetadata,
+                           String aesMeta,
                            int maxDownloads,
                            Instant expiryDate) throws IOException {
 
@@ -43,7 +42,7 @@ public class FilesServiceImpl implements FilesService {
                 .setOwnerEmail(ownerEmail)
                 .setFilename(file.getOriginalFilename())
                 .setCid(cid)
-                .setEncryptionMetadata(encryptionMetadata)
+                .setAesMeta(aesMeta)
                 .setMaxDownloads(maxDownloads)
                 .setExpiryDate(expiryDate)
                 .setDownloadCount(0)
@@ -100,7 +99,7 @@ public class FilesServiceImpl implements FilesService {
 
         return new FileMetaResponse(
                 record.getFilename(),
-                record.getEncryptionMetadata(),
+                record.getAesMeta(),
                 record.getStatus(),
                 record.getOwnerEmail()
         );

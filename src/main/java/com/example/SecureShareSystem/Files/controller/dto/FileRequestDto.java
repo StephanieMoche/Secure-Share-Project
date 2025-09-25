@@ -25,5 +25,5 @@ public class FileRequestDto {
     @Min(1)
     private Integer maxDownloads;
 
-    private String encryptionMetadata; // from frontend encryption step
+    private String aesMeta; // from frontend encryption step; AES metadata
 }

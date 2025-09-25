@@ -1,5 +1,6 @@
 package com.example.SecureShareSystem.Users.controller.dto;
 
+import com.example.SecureShareSystem.Users.entity.UserRole;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -14,5 +15,5 @@ import java.util.UUID;
 public class UsersDto {
     private UUID id;
     private String email;
-    private String role;  //Needs to be specific (allowed values); either Admin or Lecturer
+    private UserRole role;
 }

@@ -9,7 +9,7 @@ import lombok.Getter;
 @AllArgsConstructor
 public class FileMetaResponse {
     private String filename;
-    private String encryptionMetadata;
+    private String aesMeta;
     private FileStatus status;
     private String ownerEmail;
 }

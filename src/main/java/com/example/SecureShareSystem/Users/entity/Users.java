@@ -23,8 +23,9 @@ public class Users {
     @Column(nullable = false, unique = true)
     private String email;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private String role; // "LECTURER" or "ADMIN"
+    private UserRole role;
 
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;

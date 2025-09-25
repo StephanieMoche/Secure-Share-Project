@@ -12,23 +12,47 @@ import org.springframework.stereotype.Service;
 @AllArgsConstructor
 public class EmailServiceImpl implements EmailService {
 
-        private final JavaMailSender mailSender;
-
+    private final JavaMailSender mailSender;
 
     @Override
-        public void sendTotp(String toEmail, String totpCode) {
-            SimpleMailMessage msg = new SimpleMailMessage();
-            msg.setTo(toEmail);
-            msg.setSubject("Your SecureShare one-time code");
-            msg.setText("Your one-time passcode is: " + totpCode + "\nIt will expire in 90 seconds.");
-
-            try {
-                mailSender.send(msg);
-                log.info("TOTP email successfully sent to {}", toEmail);
-            } catch (MailException e) {
-                log.error("Failed to send TOTP email to {}", toEmail, e);
-                throw new RuntimeException("Error while sending TOTP email", e);
-            }
-        }
+    public void sendTotp(String toEmail, String totpCode) {
+        sendEmail(
+                toEmail,
+                "Your SecureShare one-time code",
+                "Your one-time passcode is: " + totpCode + "\n It will expire in 90 seconds."
+        );
     }
 
+    @Override
+    public void sendFileExpiryAlert(String toEmail, String filename) {
+        sendEmail(
+                toEmail,
+                "File Expired - SecureShare",
+                "The file \"" + filename + "\" has expired and is no longer available."
+        );
+    }
+
+    @Override
+    public void sendUploadConfirmation(String toEmail, String filename) {
+        sendEmail(
+                toEmail,
+                "File Upload Confirmation - SecureShare",
+                "Your file \"" + filename + "\" was uploaded successfully and is now available for sharing."
+        );
+    }
+
+    private void sendEmail(String toEmail, String subject, String body) {
+        SimpleMailMessage msg = new SimpleMailMessage();
+        msg.setTo(toEmail);
+        msg.setSubject(subject);
+        msg.setText(body);
+
+        try {
+            mailSender.send(msg);
+            log.info("Email [{}] successfully sent to {}", subject, toEmail);
+        } catch (MailException e) {
+            log.error("Failed to send email [{}] to {}", subject, toEmail, e);
+            throw new RuntimeException("Error while sending email", e);
+        }
+    }
+}

@@ -1,63 +1,68 @@
 package com.example.SecureShareSystem.Users.controller;
 
+import com.example.SecureShareSystem.Users.controller.dto.ApiResponse;
 import com.example.SecureShareSystem.Users.controller.dto.AuthResponseDto;
 import com.example.SecureShareSystem.Users.controller.dto.LoginRequestDto;
 import com.example.SecureShareSystem.Users.controller.dto.TotpVerifyRequestDto;
 import com.example.SecureShareSystem.Users.service.AuthService;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @Slf4j
-@AllArgsConstructor
+@RequiredArgsConstructor
 @RestController
 @RequestMapping("/auth")
 public class AuthController {
 
     private final AuthService authService;
 
-
+    /**
+     * Step 1: Validate credentials, generate TOTP, and send via email.
+     */
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody LoginRequestDto req) {
+    public ResponseEntity<ApiResponse> login(@RequestBody LoginRequestDto req) {
         boolean sent = authService.loginSendTotp(req);
         if (!sent) {
-            log.warn("Login failed for {}", req.getEmail());
-            return ResponseEntity.status(401).body(new ApiResponse(false, "Invalid credentials"));
+            log.warn("Login failed for {} with role {}", req.getEmail(), req.getRole());
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(new ApiResponse(false, "Invalid credentials"));
         }
-        log.info("TOTP sent to {}", req.getEmail());
+        log.info("TOTP sent to {} with role {}", req.getEmail(), req.getRole());
         return ResponseEntity.ok(new ApiResponse(true, "TOTP sent"));
     }
 
-
+    /**
+     * Step 2: Verify TOTP and issue JWT on success.
+     */
     @PostMapping("/verify-totp")
     public ResponseEntity<?> verifyTotp(@RequestBody TotpVerifyRequestDto req) {
         AuthResponseDto resp = authService.verifyTotpAndIssueJwt(req);
         if (resp == null) {
-            log.warn("TOTP verification failed for {}", req.getEmail());
-            return ResponseEntity.status(401).body(new ApiResponse(false, "Invalid code"));
+            log.warn("TOTP verification failed for {} with role {}", req.getEmail(), req.getRole());
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(new ApiResponse(false, "Invalid code"));
         }
-        log.info("JWT issued for {}", req.getEmail());
-        return ResponseEntity.ok(resp);
+        log.info("JWT issued for {} with role {}", req.getEmail(), req.getRole());
+        return ResponseEntity.ok(resp); // token + role
     }
 
-//    @PostMapping("/auth/generate-otp")
-//    public ResponseEntity<String> generateOtp(@RequestParam String email) {
-//        try {
-//            boolean sent = authService.sendOtp(email);
-//            if (sent) {
-//                return ResponseEntity.ok("OTP sent successfully");
-//            } else {
-//                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Email not registered or OTP sending failed");
-//            }
-//        } catch (Exception e) {
-//            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Error while sending OTP");
-//        }
-//    }
+    /**
+     * Step 3: Logout (invalidate JWT).
+     */
+    @PostMapping("/logout")
+    public ResponseEntity<ApiResponse> logout(@RequestHeader("Authorization") String token) {
+        String jwt = token.replace("Bearer ", "");
+        authService.logout(jwt);
+        log.info("JWT invalidated");
+        return ResponseEntity.ok(new ApiResponse(true, "Logged out successfully"));
+    }
 
-
-
-    // Small record for consistent API responses
+    /**
+     * Simple wrapper for consistent API responses.
+     */
     public record ApiResponse(boolean success, String message) {}
 }
 
