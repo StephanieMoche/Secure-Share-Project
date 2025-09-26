@@ -13,10 +13,10 @@ import java.util.UUID;
 
 public interface FilesService {
 
-    UUID uploadFile(String ownerEmail, FileRequestDto request) throws IOException;
+    UUID uploadFile(String ownerEmail, FileRequestDto request) throws IOException, java.io.IOException;
 
     // Download a file (returns both metadata + file content)
-    FileDownloadResponse downloadFile(UUID id) throws IOException;
+    FileDownloadResponse downloadFile(UUID id) throws IOException, FileNotFoundException;
 
     // Get file metadata only (for frontend previews or lists)
     FileMetaResponse getFileMeta(UUID id) throws FileNotFoundException;

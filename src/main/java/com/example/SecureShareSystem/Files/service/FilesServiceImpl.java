@@ -1,21 +1,24 @@
 package com.example.SecureShareSystem.Files.service;
 
+import com.example.SecureShareSystem.Files.controller.assembler.FileAssembler;
+import com.example.SecureShareSystem.Files.controller.dto.FileDownloadResponse;
 import com.example.SecureShareSystem.Files.controller.dto.FileMetaResponse;
+import com.example.SecureShareSystem.Files.controller.dto.FileRequestDto;
 import com.example.SecureShareSystem.Files.entity.FileStatus;
 import com.example.SecureShareSystem.Files.entity.Files;
 import com.example.SecureShareSystem.Files.repository.FileRepository;
 import com.example.SecureShareSystem.exception.DownloadLimitReachedException;
 import com.example.SecureShareSystem.exception.FileExpiredException;
-import com.example.SecureShareSystem.ipfs.PinataClient;
+import com.example.SecureShareSystem.ipfs.IpfsClient;
+import io.jsonwebtoken.io.IOException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.io.FileNotFoundException;
-import java.io.IOException;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Slf4j
@@ -24,39 +27,40 @@ import java.util.UUID;
 public class FilesServiceImpl implements FilesService {
 
     private final FileRepository fileRepository;
-    private final PinataClient pinataClient;
+    private final IpfsClient ipfsClient;   // local IPFS client
+    private final FileAssembler assembler; // maps entity -> DTO
+    private final MailService mailService; // sends notifications
 
     @Override
-    public UUID uploadFile(String ownerEmail,
-                           MultipartFile file,
-                           String aesMeta,
-                           int maxDownloads,
-                           Instant expiryDate) throws IOException {
+    public UUID uploadFile(String ownerEmail, FileRequestDto request) throws IOException, java.io.IOException {
+        // Upload encrypted file to IPFS
+        String cid = ipfsClient.uploadFile(request.getFile());
 
-        // Upload to Pinata
-        String cid = pinataClient.uploadFile(file);
-
-        // Save metadata in PostgreSQL
         Files record = new Files()
                 .setId(UUID.randomUUID())
                 .setOwnerEmail(ownerEmail)
-                .setFilename(file.getOriginalFilename())
+                .setFilename(request.getFile().getOriginalFilename())
+                .setSizeBytes(request.getFile().getSize())
                 .setCid(cid)
-                .setAesMeta(aesMeta)
-                .setMaxDownloads(maxDownloads)
-                .setExpiryDate(expiryDate)
+                .setAesMeta(request.getAesMeta())
+                .setMaxDownloads(request.getMaxDownloads())
+                .setExpiryDate(request.getExpiryDate())
                 .setDownloadCount(0)
-                .setStatus(FileStatus.ACTIVE);
+                .setStatus(FileStatus.ACTIVE)
+                .setCreatedAt(Instant.now());
 
         fileRepository.save(record);
         log.info("File [{}] uploaded successfully by {} with CID {}", record.getFilename(), ownerEmail, cid);
+
+        // 🔔 Notify admin/lecturer
+        mailService.sendFileUploadNotification(record);
 
         return record.getId();
     }
 
     @Override
     @Transactional
-    public byte[] downloadFile(UUID id) throws IOException {
+    public FileDownloadResponse downloadFile(UUID id) throws FileNotFoundException {
         Files meta = fileRepository.findById(id)
                 .orElseThrow(() -> new FileNotFoundException("File with ID " + id + " not found"));
 
@@ -75,10 +79,10 @@ public class FilesServiceImpl implements FilesService {
             throw new DownloadLimitReachedException("Download limit reached");
         }
 
-        // Fetch file from Pinata
+        // Fetch from IPFS
         byte[] content;
         try {
-            content = pinataClient.fetchFile(meta.getCid());
+            content = ipfsClient.fetchFile(meta.getCid());
         } catch (IOException e) {
             log.error("Error fetching file [{}] with CID {}", meta.getFilename(), meta.getCid(), e);
             throw e;
@@ -89,7 +93,10 @@ public class FilesServiceImpl implements FilesService {
         fileRepository.save(meta);
         log.info("File [{}] downloaded successfully. Download count = {}", meta.getFilename(), meta.getDownloadCount());
 
-        return content;
+        // 🔔 Notify admin/lecturer
+        mailService.sendFileDownloadNotification(meta);
+
+        return assembler.toDownloadResponse(meta, content);
     }
 
     @Override
@@ -97,16 +104,25 @@ public class FilesServiceImpl implements FilesService {
         Files record = fileRepository.findById(id)
                 .orElseThrow(() -> new FileNotFoundException("File with ID " + id + " not found"));
 
-        return new FileMetaResponse(
-                record.getFilename(),
-                record.getAesMeta(),
-                record.getStatus(),
-                record.getOwnerEmail()
-        );
+        return assembler.toMetaResponse(record);
+    }
+
+    @Override
+    public List<FileMetaResponse> getFilesByOwner(String ownerEmail) {
+        return fileRepository.findByOwnerEmail(ownerEmail).stream()
+                .map(assembler::toMetaResponse)
+                .toList();
+    }
+
+    @Override
+    public List<FileMetaResponse> getAllFiles() {
+        return fileRepository.findAll().stream()
+                .map(assembler::toMetaResponse)
+                .toList();
     }
 
     /**
-     * Handle file expiry/cleanup (set status EXPIRED + unpin).
+     * Handle file expiry/cleanup (set status EXPIRED + unpin + notify).
      * We keep record in DB for audit purposes (no delete).
      */
     private void handleFileExpiry(Files meta) {
@@ -114,8 +130,11 @@ public class FilesServiceImpl implements FilesService {
         fileRepository.save(meta);
 
         try {
-            pinataClient.unpinFile(meta.getCid());
+            ipfsClient.unpinFile(meta.getCid());
             log.info("File [{}] with CID {} unpinned from IPFS", meta.getFilename(), meta.getCid());
+
+            // 🔔 Notify admin/lecturer
+            mailService.sendFileExpiryNotification(meta);
         } catch (Exception e) {
             log.error("Failed to unpin file [{}] with CID {} from IPFS", meta.getFilename(), meta.getCid(), e);
         }

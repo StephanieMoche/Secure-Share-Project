@@ -2,38 +2,55 @@ package com.example.SecureShareSystem.Files.controller.assembler;
 
 import com.example.SecureShareSystem.Files.controller.dto.FileDownloadResponse;
 import com.example.SecureShareSystem.Files.controller.dto.FileMetaResponse;
+import com.example.SecureShareSystem.Files.controller.dto.FileRequestDto;
+import com.example.SecureShareSystem.Files.entity.FileStatus;
 import com.example.SecureShareSystem.Files.entity.Files;
-import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
+import java.util.UUID;
+
 @Component
-@AllArgsConstructor
 public class FileAssembler {
 
-    public FileMetaResponse toMetaResponse(Files entity) {
+    public Files toEntity(String ownerEmail, String cid, FileRequestDto request) {
+        return new Files()
+                .setId(UUID.randomUUID())
+                .setOwnerEmail(ownerEmail)
+                .setCid(cid)
+                .setFilename(request.getFile().getOriginalFilename())
+                .setSizeBytes(request.getFile().getSize())
+                .setAesMeta(request.getAesMeta())
+                .setMaxDownloads(request.getMaxDownloads())
+                .setExpiryDate(request.getExpiryDate())
+                .setDownloadCount(0)
+                .setStatus(FileStatus.ACTIVE);
+    }
+
+    public FileMetaResponse toMetaResponse(Files file) {
         return new FileMetaResponse(
-                entity.getFilename(),
-                entity.getSizeBytes(),
-                entity.getAesMeta(),
-                entity.getStatus(),
-                entity.getOwnerEmail(),
-                entity.getCreatedAt(),
-                entity.getExpiryDate(),
-                entity.getDownloadCount(),
-                entity.getMaxDownloads()
+                file.getFilename(),
+                file.getSizeBytes(),
+                file.getAesMeta(),
+                file.getStatus(),
+                file.getOwnerEmail(),
+                file.getCreatedAt(),
+                file.getExpiryDate(),
+                file.getDownloadCount(),
+                file.getMaxDownloads()
         );
     }
 
-    public FileDownloadResponse toDownloadResponse(Files entity, byte[] fileBytes) {
+    public FileDownloadResponse toDownloadResponse(Files file, byte[] content) {
         return new FileDownloadResponse(
-                entity.getFilename(),
-                entity.getSizeBytes(),
-                entity.getOwnerEmail(),
-                entity.getStatus(),
-                entity.getExpiryDate(),
-                entity.getMaxDownloads(),
-                entity.getDownloadCount(),
-                entity.getAesMeta()
+                file.getFilename(),
+                file.getSizeBytes(),
+                file.getOwnerEmail(),
+                file.getStatus(),
+                file.getExpiryDate(),
+                file.getMaxDownloads(),
+                file.getDownloadCount(),
+                file.getAesMeta()
         );
     }
 }
