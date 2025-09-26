@@ -52,7 +52,7 @@ public class FilesServiceImpl implements FilesService {
         fileRepository.save(record);
         log.info("File [{}] uploaded successfully by {} with CID {}", record.getFilename(), ownerEmail, cid);
 
-        // 🔔 Notify admin/lecturer
+        // Notify admin/lecturer
         mailService.sendFileUploadNotification(record);
 
         return record.getId();
@@ -93,7 +93,7 @@ public class FilesServiceImpl implements FilesService {
         fileRepository.save(meta);
         log.info("File [{}] downloaded successfully. Download count = {}", meta.getFilename(), meta.getDownloadCount());
 
-        // 🔔 Notify admin/lecturer
+        // Notify admin/lecturer
         mailService.sendFileDownloadNotification(meta);
 
         return assembler.toDownloadResponse(meta, content);

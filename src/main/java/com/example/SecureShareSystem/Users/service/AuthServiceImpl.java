@@ -45,7 +45,7 @@ public class AuthServiceImpl implements AuthService {
             String secret = TotpUtil.generateSecret();
             user.setTotpSecret(secret);
             userRepository.save(user);
-            log.info("Generated new TOTP secret for {}", request.getEmail());
+            log.info("Generated TOTP for {}", request.getEmail());
         }
 
         // Generate code and send it
@@ -70,7 +70,7 @@ public class AuthServiceImpl implements AuthService {
             throw new TotpException("Invalid TOTP code");
         }
 
-        // create JWT (embed role claim)
+        // create JWT (embedd role claim)
         String token = jwtUtil.generateToken(user.getEmail(), user.getRole().name());
         log.info("JWT issued for {} with role {}", user.getEmail(), user.getRole());
 
