@@ -38,7 +38,7 @@ public class MailServiceImpl implements MailService {
     @Override
     public void sendFileExpiryNotification(Files file) {
         String subject = "File Expired";
-        String body = String.format("File [%s] by %s has expired and was unpinned from IPFS (CID: %s).",
+        String body = String.format("File [%s] by %s has expired.",
                 file.getFilename(), file.getOwnerEmail(), file.getCid());
         sendMail(adminEmail, subject, body);
     }

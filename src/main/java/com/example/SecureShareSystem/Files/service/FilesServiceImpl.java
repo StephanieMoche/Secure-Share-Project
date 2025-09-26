@@ -121,19 +121,27 @@ public class FilesServiceImpl implements FilesService {
                 .toList();
     }
 
+    @Override
+    public List<Files> findExpiredFiles() {
+        Instant now = Instant.now();
+        return fileRepository.findByExpiryDateBeforeAndStatusNot(now, FileStatus.EXPIRED);
+    }
+
     /**
      * Handle file expiry/cleanup (set status EXPIRED + unpin + notify).
      * We keep record in DB for audit purposes (no delete).
      */
-    private void handleFileExpiry(Files meta) {
+    public void handleFileExpiry(Files meta) {
         meta.setStatus(FileStatus.EXPIRED);
         fileRepository.save(meta);
 
         try {
             ipfsClient.unpinFile(meta.getCid());
-            log.info("File [{}] with CID {} unpinned from IPFS", meta.getFilename(), meta.getCid());
+            ipfsClient.garbageCollect(); // fully remove from node
 
-            // 🔔 Notify admin/lecturer
+            log.info("File [{}] with CID {} fully removed from IPFS", meta.getFilename(), meta.getCid());
+
+            // Notify admin/lecturer
             mailService.sendFileExpiryNotification(meta);
         } catch (Exception e) {
             log.error("Failed to unpin file [{}] with CID {} from IPFS", meta.getFilename(), meta.getCid(), e);

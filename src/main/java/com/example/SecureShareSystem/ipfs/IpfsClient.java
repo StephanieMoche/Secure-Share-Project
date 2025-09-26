@@ -47,7 +47,11 @@ public class IpfsClient {
 
         ResponseEntity<Map> response = restTemplate.postForEntity(url, requestEntity, Map.class);
 
-        if (response.getBody() == null || response.getBody().get("Hash") == null) {
+        Object hash = (response.getBody() != null) ? response.getBody().get("Hash") : null;
+        if (hash == null && response.getBody() != null && response.getBody().get("Cid") instanceof Map cidMap) {
+            hash = cidMap.get("/");
+        }
+        if (hash == null) {
             throw new IOException("Failed to upload file to IPFS. Response: " + response);
         }
 
@@ -85,4 +89,18 @@ public class IpfsClient {
             log.error("Failed to unpin CID {} from IPFS", cid, e);
         }
     }
+
+    /**
+     * Trigger garbage collection (fully removes unpinned blocks)
+     */
+    public void garbageCollect() {
+        String url = ipfsApiUrl + "/repo/gc";
+        try {
+            restTemplate.postForEntity(url, null, String.class);
+            log.info("Triggered IPFS repo Garbage Collection (GC)");
+        } catch (Exception e) {
+            log.error("Failed to run IPFS repo GC", e);
+        }
+    }
+
 }

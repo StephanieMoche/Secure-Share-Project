@@ -14,6 +14,7 @@ public class EmailServiceImpl implements EmailService {
 
     private final JavaMailSender mailSender;
 
+
     @Override
     public void sendTotp(String toEmail, String totpCode) {
         sendEmail(

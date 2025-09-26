@@ -3,6 +3,7 @@ package com.example.SecureShareSystem.Files.service;
 import com.example.SecureShareSystem.Files.controller.dto.FileDownloadResponse;
 import com.example.SecureShareSystem.Files.controller.dto.FileMetaResponse;
 import com.example.SecureShareSystem.Files.controller.dto.FileRequestDto;
+import com.example.SecureShareSystem.Files.entity.Files;
 import io.jsonwebtoken.io.IOException;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -26,4 +27,9 @@ public interface FilesService {
 
     // Admin: list all files
     List<FileMetaResponse> getAllFiles();
+
+    List<Files> findExpiredFiles();
+
+    void handleFileExpiry(Files files);
+
 }

@@ -22,5 +22,8 @@ public interface FileRepository extends JpaRepository<Files, UUID> {
     // Optional: find files that are near expiry
     @Query("SELECT f FROM Files f WHERE f.expiryDate < :threshold AND f.status = 'ACTIVE'")
     List<Files> findExpiringSoon(@Param("threshold") Instant threshold);
+
+    List<Files> findByExpiryDateBeforeAndStatusNot(Instant now, FileStatus status);
+
 }
 
