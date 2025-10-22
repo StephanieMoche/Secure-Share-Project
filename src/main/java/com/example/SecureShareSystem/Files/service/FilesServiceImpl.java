@@ -17,9 +17,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.FileNotFoundException;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -27,99 +29,117 @@ import java.util.UUID;
 public class FilesServiceImpl implements FilesService {
 
     private final FileRepository fileRepository;
-    private final IpfsClient ipfsClient;   // local IPFS client
-    private final FileAssembler assembler; // maps entity -> DTO
-    private final MailService mailService; // sends notifications
+    private final FileAssembler fileAssembler;
+    private final IpfsClient ipfsClient;
+    private final MailService mailService;
 
-    @Override
-    public UUID uploadFile(String ownerEmail, FileRequestDto request) throws IOException, java.io.IOException {
-        // Upload encrypted file to IPFS
-        String cid = ipfsClient.uploadFile(request.getFile());
-
-        Files record = new Files()
-                .setId(UUID.randomUUID())
-                .setOwnerEmail(ownerEmail)
-                .setFilename(request.getFile().getOriginalFilename())
-                .setSizeBytes(request.getFile().getSize())
-                .setCid(cid)
-                .setAesMeta(request.getAesMeta())
-                .setMaxDownloads(request.getMaxDownloads())
-                .setExpiryDate(request.getExpiryDate())
-                .setDownloadCount(0)
-                .setStatus(FileStatus.ACTIVE)
-                .setCreatedAt(Instant.now());
-
-        fileRepository.save(record);
-        log.info("File [{}] uploaded successfully by {} with CID {}", record.getFilename(), ownerEmail, cid);
-
-        // Notify admin/lecturer
-        mailService.sendFileUploadNotification(record);
-
-        return record.getId();
-    }
 
     @Override
     @Transactional
-    public FileDownloadResponse downloadFile(UUID id) throws FileNotFoundException {
-        Files meta = fileRepository.findById(id)
+    public UUID uploadFile(String ownerEmail, FileRequestDto request) throws IOException, java.io.IOException {
+        log.info("Uploading file for owner: {}", ownerEmail);
+
+        // Upload encrypted file to IPFS
+        String cid = ipfsClient.uploadFile(request.getFile());
+
+        // Convert DTO → Entity
+        Files file = fileAssembler.toEntity(ownerEmail, cid, request);
+
+        // Save to DB
+        fileRepository.save(file);
+        log.info("File [{}] uploaded successfully with CID [{}]", file.getFilename(), file.getCid());
+
+        // Send confirmation email
+        mailService.sendFileUploadNotification(file);
+
+        return file.getId();
+    }
+
+
+    @Override
+    @Transactional
+    public FileDownloadResponse downloadFile(UUID id) throws IOException, FileNotFoundException {
+        Files file = fileRepository.findById(id)
                 .orElseThrow(() -> new FileNotFoundException("File with ID " + id + " not found"));
 
-        // Expiry check
-        if (meta.getExpiryDate() != null && meta.getExpiryDate().isBefore(Instant.now())) {
-            log.warn("File [{}] with CID {} expired at {}", meta.getFilename(), meta.getCid(), meta.getExpiryDate());
-            handleFileExpiry(meta);
+        //  Expiry check
+        if (file.getExpiryDate() != null && file.getExpiryDate().isBefore(Instant.now())) {
+            handleFileExpiry(file);
             throw new FileExpiredException("File has expired");
         }
 
-        // Download limit check
-        if (meta.getDownloadCount() >= meta.getMaxDownloads()) {
-            log.warn("File [{}] with CID {} exceeded max downloads ({})",
-                    meta.getFilename(), meta.getCid(), meta.getMaxDownloads());
-            handleFileExpiry(meta);
+        //  Download limit check
+        if (file.getMaxDownloads() != null && file.getDownloadCount() >= file.getMaxDownloads()) {
+            handleFileExpiry(file);
             throw new DownloadLimitReachedException("Download limit reached");
         }
 
-        // Fetch from IPFS
-        byte[] content;
-        try {
-            content = ipfsClient.fetchFile(meta.getCid());
-        } catch (IOException e) {
-            log.error("Error fetching file [{}] with CID {}", meta.getFilename(), meta.getCid(), e);
-            throw e;
+        //  Fetch file bytes from IPFS
+        byte[] content = ipfsClient.fetchFile(file.getCid());
+
+        //  Increment count
+        file.setDownloadCount(file.getDownloadCount() + 1);
+        fileRepository.save(file);
+
+        log.info("File [{}] downloaded successfully. New count = {}", file.getFilename(), file.getDownloadCount());
+
+        // Notify uploader
+        mailService.sendFileDownloadNotification(file);
+
+        // Return metadata (frontend handles encrypted data separately)
+        return fileAssembler.toDownloadResponse(file, content);
+    }
+
+
+    @Override
+    @Transactional
+    public byte[] getFileContent(UUID id) throws IOException, FileNotFoundException {
+        Files file = fileRepository.findById(id)
+                .orElseThrow(() -> new FileNotFoundException("File with ID " + id + " not found"));
+
+        if (file.getExpiryDate() != null && file.getExpiryDate().isBefore(Instant.now())) {
+            handleFileExpiry(file);
+            throw new FileExpiredException("File has expired");
         }
 
-        // Update download count AFTER successful fetch
-        meta.setDownloadCount(meta.getDownloadCount() + 1);
-        fileRepository.save(meta);
-        log.info("File [{}] downloaded successfully. Download count = {}", meta.getFilename(), meta.getDownloadCount());
+        if (file.getMaxDownloads() != null && file.getDownloadCount() >= file.getMaxDownloads()) {
+            handleFileExpiry(file);
+            throw new DownloadLimitReachedException("Download limit reached");
+        }
 
-        // Notify admin/lecturer
-        mailService.sendFileDownloadNotification(meta);
+        byte[] content = ipfsClient.fetchFile(file.getCid());
 
-        return assembler.toDownloadResponse(meta, content);
+        file.setDownloadCount(file.getDownloadCount() + 1);
+        fileRepository.save(file);
+
+        log.info("File [{}] content retrieved. Download count now = {}", file.getFilename(), file.getDownloadCount());
+
+        mailService.sendFileDownloadNotification(file);
+        return content;
     }
+
 
     @Override
     public FileMetaResponse getFileMeta(UUID id) throws FileNotFoundException {
-        Files record = fileRepository.findById(id)
+        Files file = fileRepository.findById(id)
                 .orElseThrow(() -> new FileNotFoundException("File with ID " + id + " not found"));
-
-        return assembler.toMetaResponse(record);
+        return fileAssembler.toMetaResponse(file);
     }
 
     @Override
     public List<FileMetaResponse> getFilesByOwner(String ownerEmail) {
         return fileRepository.findByOwnerEmail(ownerEmail).stream()
-                .map(assembler::toMetaResponse)
-                .toList();
+                .map(fileAssembler::toMetaResponse)
+                .collect(Collectors.toList());
     }
 
     @Override
     public List<FileMetaResponse> getAllFiles() {
         return fileRepository.findAll().stream()
-                .map(assembler::toMetaResponse)
-                .toList();
+                .map(fileAssembler::toMetaResponse)
+                .collect(Collectors.toList());
     }
+
 
     @Override
     public List<Files> findExpiredFiles() {
@@ -127,24 +147,22 @@ public class FilesServiceImpl implements FilesService {
         return fileRepository.findByExpiryDateBeforeAndStatusNot(now, FileStatus.EXPIRED);
     }
 
-    /**
-     * Handle file expiry/cleanup (set status EXPIRED + unpin + notify).
-     * We keep record in DB for audit purposes (no delete).
-     */
-    public void handleFileExpiry(Files meta) {
-        meta.setStatus(FileStatus.EXPIRED);
-        fileRepository.save(meta);
+    @Override
+    @Transactional
+    public void handleFileExpiry(Files file) {
+        if (file.getStatus() == FileStatus.EXPIRED) return;
 
         try {
-            ipfsClient.unpinFile(meta.getCid());
-            ipfsClient.garbageCollect(); // fully remove from node
-
-            log.info("File [{}] with CID {} fully removed from IPFS", meta.getFilename(), meta.getCid());
-
-            // Notify admin/lecturer
-            mailService.sendFileExpiryNotification(meta);
+            ipfsClient.unpinFile(file.getCid());
+            ipfsClient.garbageCollect(); // optional
         } catch (Exception e) {
-            log.error("Failed to unpin file [{}] with CID {} from IPFS", meta.getFilename(), meta.getCid(), e);
+            log.warn("Failed to unpin IPFS file [{}]: {}", file.getCid(), e.getMessage());
         }
+
+        file.setStatus(FileStatus.EXPIRED);
+        fileRepository.save(file);
+
+        mailService.sendFileExpiryNotification(file);
+        log.info("File [{}] marked as expired.", file.getFilename());
     }
 }

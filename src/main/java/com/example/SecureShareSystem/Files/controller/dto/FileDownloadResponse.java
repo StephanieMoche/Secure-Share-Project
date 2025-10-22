@@ -17,4 +17,5 @@ public class FileDownloadResponse {
         private Integer maxDownloads;
         private Integer downloadCount;
         private String aesMeta;
+        private byte[] encryptedFile;
     }

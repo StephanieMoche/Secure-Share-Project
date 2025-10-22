@@ -18,4 +18,8 @@ public class FileMetaResponse {
     private Instant expiryDate;
     private Integer downloadCount;
     private Integer maxDownloads;
+
+    public int getRemainingDownloads() {
+        return maxDownloads - downloadCount;
+    }
 }

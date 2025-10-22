@@ -20,11 +20,9 @@ public class FileRequestDto {
     @NotNull(message = "File must not be null")
     private MultipartFile file;
 
-    @NotNull(message = "Expiry must be provided")
     private Instant expiryDate;
 
-    @Min(value = 60, message = "Minimum expiry duration is 60 seconds (1 minute)")
-    private Long durationSeconds;
+    private Long durationMinutes;
 
     /**
      * Max allowed downloads (optional).

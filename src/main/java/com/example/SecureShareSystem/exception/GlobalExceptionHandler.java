@@ -20,6 +20,6 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DownloadLimitReachedException.class)
     public ResponseEntity<String> handleDownloadLimit(DownloadLimitReachedException ex) {
-        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(ex.getMessage()); // 429
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(ex.getMessage()); // 429 message
     }
 }

@@ -7,13 +7,25 @@ import com.example.SecureShareSystem.Files.entity.FileStatus;
 import com.example.SecureShareSystem.Files.entity.Files;
 import org.springframework.stereotype.Component;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
 @Component
 public class FileAssembler {
 
+    /**
+     * Convert upload request into Files entity
+     */
     public Files toEntity(String ownerEmail, String cid, FileRequestDto request) {
+        Instant expiry = null;
+
+        if (request.getExpiryDate() != null) {
+            expiry = request.getExpiryDate();
+        } else if (request.getDurationMinutes() != null && request.getDurationMinutes() > 0) {
+            expiry = Instant.now().plus(Duration.ofMinutes(request.getDurationMinutes()));
+        }
+
         return new Files()
                 .setId(UUID.randomUUID())
                 .setOwnerEmail(ownerEmail)
@@ -22,9 +34,10 @@ public class FileAssembler {
                 .setSizeBytes(request.getFile().getSize())
                 .setAesMeta(request.getAesMeta())
                 .setMaxDownloads(request.getMaxDownloads())
-                .setExpiryDate(request.getExpiryDate())
+                .setExpiryDate(expiry)
                 .setDownloadCount(0)
-                .setStatus(FileStatus.ACTIVE);
+                .setStatus(FileStatus.ACTIVE)
+                .setCreatedAt(Instant.now());
     }
 
     public FileMetaResponse toMetaResponse(Files file) {
@@ -41,7 +54,7 @@ public class FileAssembler {
         );
     }
 
-    public FileDownloadResponse toDownloadResponse(Files file, byte[] content) {
+    public FileDownloadResponse toDownloadResponse(Files file, byte[] encryptedFile) {
         return new FileDownloadResponse(
                 file.getFilename(),
                 file.getSizeBytes(),
@@ -50,7 +63,8 @@ public class FileAssembler {
                 file.getExpiryDate(),
                 file.getMaxDownloads(),
                 file.getDownloadCount(),
-                file.getAesMeta()
+                file.getAesMeta(),
+                encryptedFile
         );
     }
 }

@@ -18,7 +18,7 @@ public class FileExpiryScheduler {
     private final EmailService emailService;
 
     // Runs every 5 minutes
-    @Scheduled(cron = "0 */5 * * * * ")
+    @Scheduled(cron = "0 */5 * * * *")
     public void checkExpiredFiles() {
         log.info("Running scheduled check for expired files...");
 

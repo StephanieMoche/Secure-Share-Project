@@ -14,22 +14,25 @@ import java.util.UUID;
 
 public interface FilesService {
 
-    UUID uploadFile(String ownerEmail, FileRequestDto request) throws IOException, java.io.IOException;
+        UUID uploadFile(String ownerEmail, FileRequestDto request) throws IOException, java.io.IOException;
 
-    // Download a file (returns both metadata + file content)
-    FileDownloadResponse downloadFile(UUID id) throws IOException, FileNotFoundException;
+        FileDownloadResponse downloadFile(UUID id) throws IOException, FileNotFoundException;
 
-    // Get file metadata only (for frontend previews or lists)
-    FileMetaResponse getFileMeta(UUID id) throws FileNotFoundException;
+        byte[] getFileContent(UUID id) throws IOException, FileNotFoundException;
 
-    // List files for a specific lecturer (My Files page)
-    List<FileMetaResponse> getFilesByOwner(String ownerEmail);
+        // Get metadata only
+        FileMetaResponse getFileMeta(UUID id) throws FileNotFoundException;
 
-    // Admin: list all files
-    List<FileMetaResponse> getAllFiles();
+        // List files for lecturer
+        List<FileMetaResponse> getFilesByOwner(String ownerEmail);
 
-    List<Files> findExpiredFiles();
+        // List all files for admin
+        List<FileMetaResponse> getAllFiles();
 
-    void handleFileExpiry(Files files);
+        // Find expired files for scheduler
+        List<Files> findExpiredFiles();
 
-}
+        // Handle expiry (scheduler or runtime)
+        void handleFileExpiry(Files file);
+    }
+

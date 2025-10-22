@@ -46,6 +46,10 @@ public class Files {
     @Column(name = "aes_meta", columnDefinition = "TEXT")
     private String aesMeta; // JSON string: { iv, alg }
 
+    @Column(name = "expiry_reason")
+    private String expiryReason;
+
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private Instant createdAt;
