@@ -1,0 +1,34 @@
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+
+    <changeSet id="create-logs-entity" author="stephanie">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="logs"/>
+            </not>
+        </preConditions>
+
+        <createTable tableName="logs">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+
+            <column name="action" type="VARCHAR(100)"/>
+
+            <column name="file_name" type="TEXT"/>
+
+            <column name="username" type="TEXT"/>
+
+            <column name="ip_address" type="TEXT"/>
+
+            <column name="details" type="TEXT"/>
+
+            <column name="status" type="VARCHAR(100)"/>
+
+            <column name="timestamp" type="TIMESTAMP" defaultValueComputed="CURRENT_TIMESTAMP"/>
+        </createTable>
+    </changeSet>
+</databaseChangeLog>

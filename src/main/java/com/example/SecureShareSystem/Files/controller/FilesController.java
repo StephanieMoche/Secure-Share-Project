@@ -4,6 +4,13 @@ import com.example.SecureShareSystem.Files.controller.dto.FileDownloadResponse;
 import com.example.SecureShareSystem.Files.controller.dto.FileMetaResponse;
 import com.example.SecureShareSystem.Files.controller.dto.FileRequestDto;
 import com.example.SecureShareSystem.Files.service.FilesService;
+import com.example.SecureShareSystem.Files.service.MailService;
+import com.example.SecureShareSystem.Logs.controller.dto.LogDto;
+import com.example.SecureShareSystem.Logs.entity.LogAction;
+import com.example.SecureShareSystem.Logs.entity.LogStatus;
+import com.example.SecureShareSystem.Logs.service.LogService;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -17,7 +24,10 @@ import java.io.IOException;
 import java.net.URI;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+
+import static org.springframework.data.jpa.domain.AbstractPersistable_.id;
 
 @RestController
 @RequiredArgsConstructor
@@ -25,6 +35,8 @@ import java.util.UUID;
 public class FilesController {
 
     private final FilesService fileService;
+    private final LogService logService;
+    private final MailService  mailService;
 
     /**
      * Upload encrypted file
@@ -36,30 +48,78 @@ public class FilesController {
             @RequestParam("aesMeta") String aesMeta,
             @RequestParam(value = "maxDownloads", required = false) Integer maxDownloads,
             @RequestParam(value = "expiryDate", required = false) Instant expiryDate,
-            @RequestParam(value = "durationMinutes", required = false) Long durationMinutes
+            @RequestParam(value = "durationMinutes", required = false) Long durationMinutes,
+            HttpServletRequest request
     ) throws IOException {
 
-        FileRequestDto request = new FileRequestDto();
-        request.setFile(file);
-        request.setAesMeta(aesMeta);
-        request.setMaxDownloads(maxDownloads);
-        request.setExpiryDate(expiryDate);
-        request.setDurationMinutes(durationMinutes);
+        FileRequestDto requestDto = new FileRequestDto();
+        requestDto.setFile(file);
+        requestDto.setAesMeta(aesMeta);
+        requestDto.setMaxDownloads(maxDownloads);
+        requestDto.setExpiryDate(expiryDate);
+        requestDto.setDurationMinutes(durationMinutes);
 
-        UUID id = fileService.uploadFile(ownerEmail, request);
+        // Upload the file (IPFS + metadata save)
+        UUID fileId = fileService.uploadFile(ownerEmail, requestDto);
+
+        // Extract AES key from aesMeta (we do NOT store it anywhere)
+        String aesKeyBase64 = extractKeyFromAesMeta(aesMeta);
+
+        // Notify admin (secure one-time key handling)
+        mailService.sendFileUploadNotificationWithKey(ownerEmail, fileId, aesKeyBase64);
+
+
+        logService.saveLog(LogDto.builder()
+                .action(LogAction.FILE_UPLOAD)
+                .status(LogStatus.SUCCESS)
+                .username(ownerEmail)
+                .ipAddress(request.getRemoteAddr())
+                .details(String.format("Uploaded file '%s' (ID: %s)", file.getOriginalFilename(), id))
+                .build());
 
         return ResponseEntity
-                .created(URI.create("/files/" + id + "/meta"))
-                .body(new ApiResponse(true, "File uploaded successfully. ID: " + id));
+                .created(URI.create("/files/" + fileId + "/meta"))
+                .body(new ApiResponse(true, "File uploaded successfully. ID: " + fileId));
+    }
+
+    /**
+     * Helper: safely extract AES key without crashing if structure changes.
+     */
+    private String extractKeyFromAesMeta(String aesMetaJson) {
+        try {
+            ObjectMapper mapper = new ObjectMapper();
+            Map<String, Object> aesMeta = mapper.readValue(aesMetaJson, Map.class);
+
+            Object keyValue = aesMeta.get("key");
+            return keyValue != null ? keyValue.toString() : "UNKNOWN_KEY";
+
+        } catch (Exception e) {
+            return "UNKNOWN_KEY";
+        }
     }
 
     /**
      * Download encrypted file.
      * Returns encrypted bytes + AES metadata for frontend decryption.
      */
+
     @GetMapping("/{id}/download")
-    public ResponseEntity<byte[]> download(@PathVariable UUID id) throws IOException {
+    public ResponseEntity<byte[]> download(
+            @PathVariable UUID id,
+            @RequestHeader("X-User-Email") String userEmail,
+            HttpServletRequest request
+    ) throws IOException {
         FileDownloadResponse response = fileService.downloadFile(id);
+
+        // Log successful download
+        logService.saveLog(LogDto.builder()
+                .action(LogAction.FILE_DOWNLOAD)
+                .status(LogStatus.SUCCESS)
+                .username(userEmail)
+                .ipAddress(request.getRemoteAddr())
+                .details("Downloaded file: " + response.getFilename())
+                .build());
+
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + response.getFilename() + "\"")
@@ -72,7 +132,8 @@ public class FilesController {
      * Get file metadata only (used for preview/lists)
      */
     @GetMapping("/{id}/meta")
-    public ResponseEntity<FileMetaResponse> getMeta(@PathVariable UUID id) throws FileNotFoundException {
+    public ResponseEntity<FileMetaResponse> getMeta(
+            @PathVariable UUID id) throws FileNotFoundException {
         return ResponseEntity.ok(fileService.getFileMeta(id));
     }
 

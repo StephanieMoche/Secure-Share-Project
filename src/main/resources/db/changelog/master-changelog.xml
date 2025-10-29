@@ -5,5 +5,6 @@
 
     <include file="/db/changelog/changelog-1.0-create-users-table.xml"/>
     <include file="/db/changelog/db.changelog-1.0-create-files-entity.xml"/>
+    <include file="/db/changelog/db.changelog-1.2-create-logs-table.xml"/>
 
 </databaseChangeLog>

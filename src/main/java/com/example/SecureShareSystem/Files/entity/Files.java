@@ -40,6 +40,9 @@ public class Files {
     @Column(name = "download_count")
     private Integer downloadCount = 0;
 
+    @Column(name = "duration_minutes")
+    private Integer durationMinutes;
+
     @Enumerated(EnumType.STRING)  // store as text in DB
     private FileStatus status = FileStatus.ACTIVE;
 

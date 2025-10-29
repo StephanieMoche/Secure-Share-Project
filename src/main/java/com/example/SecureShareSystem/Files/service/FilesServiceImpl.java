@@ -68,6 +68,15 @@ public class FilesServiceImpl implements FilesService {
             throw new FileExpiredException("File has expired");
         }
 
+        // Check duration rule
+        if (file.getDurationMinutes() != null) {
+            Instant expiryFromDuration = file.getCreatedAt().plus(Duration.ofMinutes(file.getDurationMinutes()));
+            if (expiryFromDuration.isBefore(Instant.now())) {
+                handleFileExpiry(file);
+                throw new IllegalStateException("This file has expired.");
+            }
+        }
+
         //  Download limit check
         if (file.getMaxDownloads() != null && file.getDownloadCount() >= file.getMaxDownloads()) {
             handleFileExpiry(file);

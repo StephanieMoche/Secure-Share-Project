@@ -8,6 +8,8 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
+import java.util.UUID;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -54,5 +56,29 @@ public class MailServiceImpl implements MailService {
         } catch (Exception e) {
             log.error("Failed to send email to {}", to, e);
         }
+    }
+
+    @Override
+    public void sendFileUploadNotificationWithKey(String ownerEmail, UUID fileId, String aesKey) {
+        String subject = "🔐 AES Decryption Key for Uploaded File";
+
+        // NOTE: Do NOT log the key
+        String body = """
+                A new file has been uploaded.
+
+                Uploader: %s
+                File ID: %s
+
+                --- Decryption Key (Base64) ---
+                %s
+                --------------------------------
+
+                ⚠️ SECURITY NOTICE:
+                - This key decrypts the file.
+                - Do NOT share it publicly.
+                - Store securely or import into your secure key manager.
+                """.formatted(ownerEmail, fileId, aesKey);
+
+        sendMail(adminEmail, subject, body);
     }
 }

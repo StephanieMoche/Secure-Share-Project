@@ -43,11 +43,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/auth/login", "/auth/verify-totp").permitAll()
 
                         // ADMIN-only endpoints
-                        .requestMatchers(HttpMethod.GET, "/files/admin/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/files").hasRole("ADMIN")
 
                         // LECTURER-only endpoints
-                        .requestMatchers(HttpMethod.POST, "/files/upload").hasRole("LECTURER")
-                        .requestMatchers(HttpMethod.GET, "/files/lecturer/**").hasRole("LECTURER")
+                        .requestMatchers(HttpMethod.POST, "/files/owner/**").hasRole("LECTURER")
+                        .requestMatchers(HttpMethod.GET, "/files").hasRole("LECTURER")
 
                         // Everything else requires authentication
                         .anyRequest().authenticated()
