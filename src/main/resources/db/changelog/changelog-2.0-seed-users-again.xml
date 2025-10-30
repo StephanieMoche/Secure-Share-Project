@@ -1,0 +1,30 @@
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+
+    <changeSet id="seed-initial-users-fix" author="stephanie">
+
+        <insert tableName="users">
+            <column name="id" value="d7f1d8a2-21b3-4c5a-b8d3-92a2c76e01d1"/>
+            <column name="email" value="stephanie.marende@strathmore.edu"/>
+            <column name="role" value="ADMIN"/>
+            <column name="password_hash" value="$2a$10$0ISzgYkm1rA71SamqQzAk.4Jrrg8cPTC503TZvGMca9n2XJqXl4He"/>
+        </insert>
+
+        <insert tableName="users">
+            <column name="id" value="c8f1d8a2-21b3-4c5a-b8d3-92a2c76e01d2"/>
+            <column name="email" value="stephmoche19@gmail.com"/>
+            <column name="role" value="LECTURER"/>
+            <column name="password_hash" value="$2a$10$0ISzgYkm1rA71SamqQzAk.4Jrrg8cPTC503TZvGMca9n2XJqXl4He"/>
+        </insert>
+
+        <insert tableName="users">
+            <column name="id" value="b9f1d8a2-21b3-4c5a-b8d3-92a2c76e01d3"/>
+            <column name="email" value="stephaniemmarende@gmail.com"/>
+            <column name="role" value="LECTURER"/>
+            <column name="password_hash" value="$2a$10$0ISzgYkm1rA71SamqQzAk.4Jrrg8cPTC503TZvGMca9n2XJqXl4He"/>
+        </insert>
+    </changeSet>
+</databaseChangeLog>

@@ -36,26 +36,20 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-        http.csrf(csrf -> csrf.disable())
+        http
+                .csrf(csrf -> csrf.disable())
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        // Public endpoints
-                        .requestMatchers(HttpMethod.POST, "/auth/login", "/auth/verify-totp").permitAll()
-
-                        // ADMIN-only endpoints
+                        .requestMatchers("/auth/**").permitAll() // allow login, verify, logout
                         .requestMatchers(HttpMethod.GET, "/files").hasRole("ADMIN")
-
-                        // LECTURER-only endpoints
                         .requestMatchers(HttpMethod.POST, "/files/owner/**").hasRole("LECTURER")
                         .requestMatchers(HttpMethod.GET, "/files").hasRole("LECTURER")
-
-                        // Everything else requires authentication
                         .anyRequest().authenticated()
                 )
-                // Apply rate limiting first
-                .addFilterBefore(rateLimitingFilter, UsernamePasswordAuthenticationFilter.class)
-                // Then apply JWT validation
-                .addFilterBefore(new JwtFilter(jwtUtil), UsernamePasswordAuthenticationFilter.class);
+                // JWT first
+                .addFilterBefore(new JwtFilter(jwtUtil), UsernamePasswordAuthenticationFilter.class)
+                // Rate limit AFTER JWT resolves user
+                .addFilterAfter(rateLimitingFilter, JwtFilter.class);
 
         return http.build();
     }

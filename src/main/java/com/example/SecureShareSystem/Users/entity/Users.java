@@ -33,7 +33,4 @@ public class Users {
     @Column(name = "totp_secret")
     private String totpSecret; // secret for generating TOTP code
 
-    @CreationTimestamp
-    @Column(name = "created_at")
-    private Instant createdAt;
 }

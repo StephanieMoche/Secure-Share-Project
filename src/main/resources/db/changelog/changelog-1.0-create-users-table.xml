@@ -8,10 +8,10 @@
 
     <changeSet id="create-user-table" author="stephanie">
         <preConditions onFail="MARK_RAN">
-            <not>
-                <tableExists tableName="users"/>
-            </not>
-        </preConditions>
+        <not>
+            <tableExists tableName="users"/>
+        </not>
+    </preConditions>
 
         <createTable tableName="users">
 
@@ -32,10 +32,6 @@
             </column>
 
             <column name="totp_secret" type="VARCHAR(64)" />
-
-            <column name="created_at" type="timestamp">
-                <constraints nullable="false"/>
-        </column>
         </createTable>
     </changeSet>
 </databaseChangeLog>

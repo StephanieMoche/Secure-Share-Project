@@ -64,13 +64,17 @@ public class AuthServiceImpl implements AuthService {
                     return new TotpException("Invalid TOTP verification request");
                 });
 
-        boolean ok = TotpUtil.verifyCode(user.getTotpSecret(), request.getCode(), 1); // window=1
+        boolean ok = TotpUtil.verifyCode(user.getTotpSecret(), request.getCode(), 3); // window=1
         if (!ok) {
             log.warn("Invalid TOTP code for {}", request.getEmail());
             throw new TotpException("Invalid TOTP code");
         }
 
-        // create JWT (embedd role claim)
+        // clear code once user is verified
+        user.setTotpSecret(null);
+        userRepository.save(user);
+
+        // create JWT (embed role claim)
         String token = jwtUtil.generateToken(user.getEmail(), user.getRole().name());
         log.info("JWT issued for {} with role {}", user.getEmail(), user.getRole());
 
