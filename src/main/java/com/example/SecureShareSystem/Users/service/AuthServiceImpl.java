@@ -3,18 +3,20 @@ package com.example.SecureShareSystem.Users.service;
 
 import com.example.SecureShareSystem.Users.controller.dto.AuthResponseDto;
 import com.example.SecureShareSystem.Users.controller.dto.LoginRequestDto;
+import com.example.SecureShareSystem.Users.controller.dto.LoginResponseDto;
 import com.example.SecureShareSystem.Users.controller.dto.TotpVerifyRequestDto;
 import com.example.SecureShareSystem.Users.entity.Users;
 import com.example.SecureShareSystem.Users.repository.UserRepository;
 import com.example.SecureShareSystem.exception.AuthException;
-import com.example.SecureShareSystem.exception.TotpException;
 import com.example.SecureShareSystem.util.JwtUtil;
-import com.example.SecureShareSystem.util.TotpUtil;
+import com.github.benmanes.caffeine.cache.Cache;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import java.security.SecureRandom;
 
 @Slf4j
 @Service
@@ -25,60 +27,55 @@ public class AuthServiceImpl implements AuthService {
     private final EmailService emailService;
     private final JwtUtil jwtUtil;
     private final BCryptPasswordEncoder passwordEncoder;
+    private final Cache<String, String> otpCache;
 
     @Override
     @Transactional
-    public boolean loginSendTotp(LoginRequestDto request) {
+    public LoginResponseDto loginSendTotp(LoginRequestDto request) {
+
         Users user = userRepository.findByEmailAndRole(request.getEmail(), request.getRole())
-                .orElseThrow(() -> {
-                    log.warn("Login failed for {} with role {} (user not found)", request.getEmail(), request.getRole());
-                    return new AuthException("Invalid email, password or role");
-                });
+                .orElseThrow(() -> new AuthException("Invalid email, password, or role"));
 
         if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
-            log.warn("Login failed for {} (invalid password)", request.getEmail());
             throw new AuthException("Invalid email or password");
         }
 
-        // ensure user has a TOTP secret
-        if (user.getTotpSecret() == null || user.getTotpSecret().isBlank()) {
-            String secret = TotpUtil.generateSecret();
-            user.setTotpSecret(secret);
-            userRepository.save(user);
-            log.info("Generated TOTP for {}", request.getEmail());
-        }
+        // Generate 6-digit OTP
+        String otp = String.format("%06d", new SecureRandom().nextInt(999999));
 
-        // Generate code and send it
-        String code = TotpUtil.generateCurrentNumber(user.getTotpSecret());
-        emailService.sendTotp(user.getEmail(), code);
-        log.info("TOTP email sent to {}", user.getEmail());
+        // Store in cache (replaces DB)
+        otpCache.put(user.getEmail(), otp);
 
-        return true;
+        // Send Email
+        emailService.sendTotp(user.getEmail(), otp);
+        log.info("OTP sent to {}", user.getEmail());
+
+        return new LoginResponseDto(true, true, "OTP sent to email");
     }
 
     @Override
     public AuthResponseDto verifyTotpAndIssueJwt(TotpVerifyRequestDto request) {
-        Users user = userRepository.findByEmailAndRole(request.getEmail(), request.getRole())
-                .orElseThrow(() -> {
-                    log.warn("TOTP verification failed: user not found ({}, role={})", request.getEmail(), request.getRole());
-                    return new TotpException("Invalid TOTP verification request");
-                });
 
-        boolean ok = TotpUtil.verifyCode(user.getTotpSecret(), request.getCode(), 3); // window=1
-        if (!ok) {
-            log.warn("Invalid TOTP code for {}", request.getEmail());
-            throw new TotpException("Invalid TOTP code");
+        // Retrieve OTP from cache
+        String cachedOtp = otpCache.getIfPresent(request.getEmail());
+
+        if (cachedOtp == null || !cachedOtp.equals(request.getCode())) {
+            log.warn("Invalid or expired OTP for {}", request.getEmail());
+            return null;
         }
 
-        // clear code once user is verified
-        user.setTotpSecret(null);
-        userRepository.save(user);
+        // Clear OTP after successful verification
+        otpCache.invalidate(request.getEmail());
 
-        // create JWT (embed role claim)
+        Users user = userRepository.findByEmailAndRole(request.getEmail(), request.getRole())
+                .orElseThrow(() -> new AuthException("User not found after OTP verification"));
+
         String token = jwtUtil.generateToken(user.getEmail(), user.getRole().name());
-        log.info("JWT issued for {} with role {}", user.getEmail(), user.getRole());
 
-        return new AuthResponseDto(token, user.getRole());
+        return new AuthResponseDto()
+                .setJwt(token)
+                .setEmail(user.getEmail())
+                .setRole(user.getRole());
     }
 
     @Override

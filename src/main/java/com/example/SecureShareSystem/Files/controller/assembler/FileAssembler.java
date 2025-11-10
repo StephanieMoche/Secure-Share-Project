@@ -27,7 +27,6 @@ public class FileAssembler {
         }
 
         return new Files()
-                .setId(UUID.randomUUID())
                 .setOwnerEmail(ownerEmail)
                 .setCid(cid)
                 .setFilename(request.getFile().getOriginalFilename())
@@ -36,8 +35,7 @@ public class FileAssembler {
                 .setMaxDownloads(request.getMaxDownloads())
                 .setExpiryDate(expiry)
                 .setDownloadCount(0)
-                .setStatus(FileStatus.ACTIVE)
-                .setCreatedAt(Instant.now());
+                .setStatus(FileStatus.ACTIVE);
     }
 
     public FileMetaResponse toMetaResponse(Files file) {

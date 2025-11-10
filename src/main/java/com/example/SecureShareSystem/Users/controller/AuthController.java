@@ -6,6 +6,7 @@ import com.example.SecureShareSystem.Logs.entity.LogStatus;
 import com.example.SecureShareSystem.Logs.service.LogService;
 import com.example.SecureShareSystem.Users.controller.dto.AuthResponseDto;
 import com.example.SecureShareSystem.Users.controller.dto.LoginRequestDto;
+import com.example.SecureShareSystem.Users.controller.dto.LoginResponseDto;
 import com.example.SecureShareSystem.Users.controller.dto.TotpVerifyRequestDto;
 import com.example.SecureShareSystem.Users.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -28,25 +29,10 @@ public class AuthController {
      * Step 1: Validate credentials, generate TOTP, and send via email.
      */
     @PostMapping("/login")
-    public ResponseEntity<ApiResponse> login(@RequestBody LoginRequestDto req, HttpServletRequest request) {
-        boolean sent = authService.loginSendTotp(req);
+    public ResponseEntity<LoginResponseDto> login(@RequestBody LoginRequestDto req, HttpServletRequest request) {
 
-        if (!sent) {
-            log.warn("Login failed for {} with role {}", req.getEmail(), req.getRole());
+        LoginResponseDto response = authService.loginSendTotp(req);
 
-            logService.saveLog(LogDto.builder()
-                    .action(LogAction.FAILED_LOGIN)
-                    .status(LogStatus.BLOCKED)
-                    .username(req.getEmail())
-                    .ipAddress(request.getRemoteAddr())
-                    .details("Invalid credentials for user with role: " + req.getRole())
-                    .build());
-
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(new ApiResponse(false, "Invalid credentials"));
-        }
-
-        // Log TOTP sent successfully
         logService.saveLog(LogDto.builder()
                 .action(LogAction.LOGIN_ATTEMPT)
                 .status(LogStatus.SUCCESS)
@@ -56,7 +42,8 @@ public class AuthController {
                 .build());
 
         log.info("TOTP sent to {} with role {}", req.getEmail(), req.getRole());
-        return ResponseEntity.ok(new ApiResponse(true, "TOTP sent"));
+
+        return ResponseEntity.ok(response);
     }
 
     /**

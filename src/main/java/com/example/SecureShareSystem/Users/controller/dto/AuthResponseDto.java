@@ -12,5 +12,6 @@ import lombok.experimental.Accessors;
 @Accessors(chain = true)
 public class AuthResponseDto {
     private String jwt;
+    private String email;
     private UserRole role;
 }

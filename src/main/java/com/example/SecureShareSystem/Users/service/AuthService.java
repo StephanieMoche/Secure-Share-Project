@@ -2,11 +2,12 @@ package com.example.SecureShareSystem.Users.service;
 
 import com.example.SecureShareSystem.Users.controller.dto.AuthResponseDto;
 import com.example.SecureShareSystem.Users.controller.dto.LoginRequestDto;
+import com.example.SecureShareSystem.Users.controller.dto.LoginResponseDto;
 import com.example.SecureShareSystem.Users.controller.dto.TotpVerifyRequestDto;
 
 public interface AuthService {
 
-    boolean loginSendTotp(LoginRequestDto request);
+    LoginResponseDto loginSendTotp(LoginRequestDto request);
 
 /**Input: email + password.
     Flow:

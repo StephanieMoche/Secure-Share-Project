@@ -12,12 +12,13 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -36,19 +37,35 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+
         http
-                .csrf(csrf -> csrf.disable())
+                .cors(c -> c.configurationSource(request -> {
+                    CorsConfiguration config = new CorsConfiguration();
+                    config.setAllowedOrigins(List.of("http://localhost:5173"));
+                    config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+                    config.setAllowedHeaders(List.of("*"));
+                    config.setAllowCredentials(true);
+                    return config;
+                }))
+                .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth/**").permitAll() // allow login, verify, logout
-                        .requestMatchers(HttpMethod.GET, "/files").hasRole("ADMIN")
+                        // Public Authentication Endpoints
+                        .requestMatchers("/auth/login", "/auth/verify-totp", "/auth/logout").permitAll()
+
+                        .requestMatchers("/", "/dashboard", "/upload", "/my-files", "/download", "/logs").permitAll()
+                        .requestMatchers("/assets/**", "/favicon.ico").permitAll()
+
+                        // Files Access Rules
+                        .requestMatchers(HttpMethod.GET, "/files/**").hasAnyRole("ADMIN", "LECTURER")
                         .requestMatchers(HttpMethod.POST, "/files/owner/**").hasRole("LECTURER")
-                        .requestMatchers(HttpMethod.GET, "/files").hasRole("LECTURER")
+
                         .anyRequest().authenticated()
                 )
-                // JWT first
+
+                // Apply Filters
                 .addFilterBefore(new JwtFilter(jwtUtil), UsernamePasswordAuthenticationFilter.class)
-                // Rate limit AFTER JWT resolves user
                 .addFilterAfter(rateLimitingFilter, JwtFilter.class);
 
         return http.build();
@@ -60,8 +77,8 @@ public class SecurityConfig {
     }
 }
 
-
 class JwtFilter extends OncePerRequestFilter {
+
     private final JwtUtil jwtUtil;
 
     JwtFilter(JwtUtil jwtUtil) {
@@ -71,24 +88,32 @@ class JwtFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
             throws ServletException, IOException {
-        String authHeader = req.getHeader("Authorization");
 
-        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+        String path = req.getRequestURI();
+
+        if (path.startsWith("/auth")) {
+            chain.doFilter(req, res);
+            return;
+        }
+
+        String header = req.getHeader("Authorization");
+
+        if (header != null && header.startsWith("Bearer ")) {
             try {
-                String token = authHeader.substring(7);
+                String token = header.substring(7);
                 Claims claims = jwtUtil.validateToken(token).getBody();
-
                 String role = claims.get("role", String.class);
 
-                List<SimpleGrantedAuthority> authorities =
-                        List.of(new SimpleGrantedAuthority("ROLE_" + role));
+                var auth = new UsernamePasswordAuthenticationToken(
+                        claims.getSubject(),
+                        null,
+                        List.of(new SimpleGrantedAuthority("ROLE_" + role))
+                );
 
-                UsernamePasswordAuthenticationToken authentication =
-                        new UsernamePasswordAuthenticationToken(claims.getSubject(), null, authorities);
+                org.springframework.security.core.context.SecurityContextHolder.getContext()
+                        .setAuthentication(auth);
 
-                SecurityContextHolder.getContext().setAuthentication(authentication);
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) {}
         }
 
         chain.doFilter(req, res);
