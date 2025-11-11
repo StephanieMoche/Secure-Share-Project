@@ -49,6 +49,7 @@ public class FilesController {
             @RequestParam(value = "maxDownloads", required = false) Integer maxDownloads,
             @RequestParam(value = "expiryDate", required = false) Instant expiryDate,
             @RequestParam(value = "durationMinutes", required = false) Long durationMinutes,
+            @RequestParam(value = "aesKey", required = false) String aesKeyBase64,
             HttpServletRequest request
     ) throws IOException {
 
@@ -62,8 +63,9 @@ public class FilesController {
         // Upload the file (IPFS + metadata save)
         UUID fileId = fileService.uploadFile(ownerEmail, requestDto);
 
-        // Extract AES key from aesMeta (we do NOT store it anywhere)
-        String aesKeyBase64 = extractKeyFromAesMeta(aesMeta);
+        if (aesKeyBase64 == null || aesKeyBase64.isBlank()) {
+            aesKeyBase64 = extractKeyFromAesMeta(aesMeta);
+        }
 
         // Notify admin (secure one-time key handling)
         mailService.sendFileUploadNotificationWithKey(ownerEmail, fileId, aesKeyBase64);

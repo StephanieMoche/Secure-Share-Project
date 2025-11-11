@@ -15,6 +15,8 @@ import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 @Slf4j
@@ -66,10 +68,23 @@ public class IpfsClient {
      * Fetch file from IPFS (returns raw bytes)
      */
     public byte[] fetchFile(String cid) throws IOException {
-        String url = ipfsApiUrl + "/cat?arg=" + cid;
+        // Add CID as query param, just like your working curl command
+        String url = ipfsApiUrl + "/cat?arg=" + URLEncoder.encode(cid, StandardCharsets.UTF_8);
 
         try {
-            ResponseEntity<byte[]> response = restTemplate.getForEntity(url, byte[].class);
+            HttpHeaders headers = new HttpHeaders();
+            // no need to set Content-Type for this POST
+
+            HttpEntity<Void> request = new HttpEntity<>(headers);
+
+            // Use POST (GET was giving you 405)
+            ResponseEntity<byte[]> response =
+                    restTemplate.postForEntity(url, request, byte[].class);
+
+            if (!response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+                throw new IOException("IPFS /cat failed, status=" + response.getStatusCode());
+            }
+
             return response.getBody();
         } catch (Exception e) {
             throw new IOException("Failed to fetch file with CID " + cid, e);

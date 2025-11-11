@@ -40,6 +40,7 @@ public class FileAssembler {
 
     public FileMetaResponse toMetaResponse(Files file) {
         return new FileMetaResponse(
+                file.getId(),
                 file.getFilename(),
                 file.getSizeBytes(),
                 file.getAesMeta(),
