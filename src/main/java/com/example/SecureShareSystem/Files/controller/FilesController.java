@@ -74,7 +74,7 @@ public class FilesController {
         logService.saveLog(LogDto.builder()
                 .action(LogAction.FILE_UPLOAD)
                 .status(LogStatus.SUCCESS)
-                .username(ownerEmail)
+                .email(ownerEmail)
                 .ipAddress(request.getRemoteAddr())
                 .details(String.format("Uploaded file '%s' (ID: %s)", file.getOriginalFilename(), id))
                 .build());
@@ -117,7 +117,7 @@ public class FilesController {
         logService.saveLog(LogDto.builder()
                 .action(LogAction.FILE_DOWNLOAD)
                 .status(LogStatus.SUCCESS)
-                .username(userEmail)
+                .email(userEmail)
                 .ipAddress(request.getRemoteAddr())
                 .details("Downloaded file: " + response.getFilename())
                 .build());

@@ -27,8 +27,8 @@ public class LogServiceImpl implements LogService {
     }
 
     @Override
-    public List<LogDto> getLogsByUser(String username) {
-        return logRepository.findByUsernameOrderByTimestampDesc(username)
+    public List<LogDto> getLogsByUser(String email) {
+        return logRepository.findByEmailOrderByTimestampDesc(email)
                 .stream()
                 .map(logAssembler::toDto)
                 .collect(Collectors.toList());

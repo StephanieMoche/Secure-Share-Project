@@ -28,7 +28,7 @@ public class LogEntity {
     @Column(name = "file_name")
     private String fileName;       // Can be "-" for failed logins
 
-    private String username;      // Who triggered the action
+    private String email;      // Who triggered the action
 
     @Column(name = "ip_address")
     private String ipAddress;    // For security events

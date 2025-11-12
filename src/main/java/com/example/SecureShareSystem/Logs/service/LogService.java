@@ -8,8 +8,6 @@ import java.util.List;
 
 public interface LogService {
     List<LogDto> getAllLogs();               // Admin view
-
-    List<LogDto> getLogsByUser(String username); // Lecturer view
-
+    List<LogDto> getLogsByUser(String email); // Lecturer view
     LogDto saveLog(LogDto logDto);           // Record a new event
 }

@@ -15,10 +15,9 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 public class LogDto {
-    private UUID id;
     private LogAction action;
     private String fileName;
-    private String username;
+    private String email;
     private LogStatus status;
     private String details;
     private String ipAddress;

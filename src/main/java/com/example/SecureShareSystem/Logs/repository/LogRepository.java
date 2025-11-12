@@ -9,6 +9,6 @@ import java.util.UUID;
 
 @Repository
 public interface LogRepository extends JpaRepository<LogEntity, UUID> {
-    List<LogEntity> findByUsernameOrderByTimestampDesc(String username);
+    List<LogEntity> findByEmailOrderByTimestampDesc(String email);
     List<LogEntity> findAllByOrderByTimestampDesc();
 }

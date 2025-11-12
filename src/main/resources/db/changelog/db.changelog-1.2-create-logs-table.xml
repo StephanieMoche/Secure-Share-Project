@@ -31,4 +31,13 @@
             <column name="timestamp" type="TIMESTAMP" defaultValueComputed="CURRENT_TIMESTAMP"/>
         </createTable>
     </changeSet>
+
+    <changeSet id="rename-logs-username-to-email" author="stephanie">
+        <renameColumn
+                tableName="logs"
+                oldColumnName="username"
+                newColumnName="email"
+                columnDataType="varchar(100)"/>
+    </changeSet>
+
 </databaseChangeLog>

@@ -36,7 +36,7 @@ public class AuthController {
         logService.saveLog(LogDto.builder()
                 .action(LogAction.LOGIN_ATTEMPT)
                 .status(LogStatus.SUCCESS)
-                .username(req.getEmail())
+                .email(req.getEmail())
                 .ipAddress(request.getRemoteAddr())
                 .details("TOTP sent to registered email")
                 .build());
@@ -59,7 +59,7 @@ public class AuthController {
             logService.saveLog(LogDto.builder()
                     .action(LogAction.TOTP_VERIFICATION)
                     .status(LogStatus.FAILED)
-                    .username(req.getEmail())
+                    .email(req.getEmail())
                     .ipAddress(request.getRemoteAddr())
                     .details("Invalid TOTP code entered")
                     .build());
@@ -72,7 +72,7 @@ public class AuthController {
         logService.saveLog(LogDto.builder()
                 .action(LogAction.TOTP_VERIFICATION)
                 .status(LogStatus.SUCCESS)
-                .username(req.getEmail())
+                .email(req.getEmail())
                 .ipAddress(request.getRemoteAddr())
                 .details("Successful login, JWT issued for role: " + req.getRole())
                 .build());

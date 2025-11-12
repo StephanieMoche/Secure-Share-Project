@@ -20,9 +20,9 @@ public class LogController {
         return ResponseEntity.ok(logService.getAllLogs());
     }
 
-    @GetMapping("/user/{username}")
-    public ResponseEntity<List<LogDto>> getUserLogs(@PathVariable String username) {
-        return ResponseEntity.ok(logService.getLogsByUser(username));
+    @GetMapping("/user/{email}")
+    public ResponseEntity<List<LogDto>> getUserLogs(@PathVariable String email) {
+        return ResponseEntity.ok(logService.getLogsByUser(email));
     }
 
     @PostMapping
